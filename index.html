@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Báo giá Chi tiết Thi công Cải tạo - KĐT Việt Hưng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" xintegrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+        .invoice-container {
+            max-width: 950px;
+            margin: 2rem auto;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .invoice-header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 2rem 2.5rem;
+            border-bottom: 5px solid #6d28d9;
+        }
+        .invoice-body {
+            padding: 2.5rem;
+        }
+        .total-highlight {
+            background-color: #fef9c3; /* Lighter Yellow for total */
+        }
+        @media print {
+            body {
+                background-color: #fff;
+            }
+            .invoice-container {
+                box-shadow: none;
+                margin: 0;
+                max-width: 100%;
+                border-radius: 0;
+            }
+            .no-print {
+                display: none;
+            }
+            .invoice-header {
+                background: #2d3748 !important; /* Dark gray for print */
+                -webkit-print-color-adjust: exact; 
+                color-adjust: exact;
+            }
+            .total-highlight {
+                 background-color: #fef9c3 !important;
+                 -webkit-print-color-adjust: exact; 
+                 color-adjust: exact;
+            }
+            .bg-yellow-300 {
+                 background-color: #fde047 !important;
+                 -webkit-print-color-adjust: exact; 
+                 color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="invoice-container">
+        <!-- HEADER -->
+        <div class="invoice-header">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-4xl font-extrabold tracking-tight">BÁO GIÁ CẢI TẠO</h1>
+                    <p class="text-indigo-200 mt-1">Dự án: Căn hộ Chung cư K6 - KĐT Việt Hưng</p>
+                </div>
+                <div class="text-right">
+                    <p class="font-semibold text-lg">Nguyễn Đỗ Anh Quân</p>
+                    <p class="text-sm text-indigo-200">Đại diện Đơn vị thi công</p>
+                </div>
+            </div>
+            <div class="mt-6 border-t border-indigo-400 pt-4 flex justify-between text-sm">
+                <div>
+                    <span class="text-indigo-200">Kính gửi: </span>
+                    <strong class="font-semibold">Chú Thành</strong>
+                </div>
+                <div>
+                    <span class="text-indigo-200">Ngày báo giá: </span>
+                    <strong class="font-semibold">13/08/2025</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="invoice-body">
+            <!-- CHART & SUMMARY SECTION -->
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold text-gray-800 mb-4">Tổng Quan Chi Phí</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="h-64 w-64 mx-auto">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                    <div id="summary-details" class="space-y-3">
+                        <!-- Summary details will be populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- DETAILED BREAKDOWN -->
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Bảng Chi Tiết Hạng Mục</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider">
+                        <tr>
+                            <th class="p-3 font-semibold text-center border">STT</th>
+                            <th class="p-3 font-semibold border">Hạng mục công việc</th>
+                            <th class="p-3 font-semibold border">Diễn giải chi phí</th>
+                            <th class="p-3 font-semibold text-center border">Đơn vị</th>
+                            <th class="p-3 font-semibold text-right border">Thành tiền (VNĐ)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- SECTION A -->
+                        <tr class="bg-gray-100 font-semibold text-gray-700">
+                            <td class="p-2 border font-bold text-center">A</td>
+                            <td colspan="4" class="p-2 border font-bold">CÔNG TÁC PHÁ DỠ, THÁO DỠ & VẬN CHUYỂN</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">1</td>
+                            <td class="p-3 border">Phá dỡ và trát vá lại tường thông ra ban công (tường 30)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 1.800.000<br>Vận chuyển phế thải: 1.200.000</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">3.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">2</td>
+                            <td class="p-3 border">Tháo dỡ toàn bộ hệ tủ và bàn bếp cũ</td>
+                            <td class="p-3 text-xs text-gray-500 border">Bao gồm công tháo dỡ<br>và vận chuyển phế thải</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">2.500.000</td>
+                        </tr>
+                         <tr class="border-b">
+                            <td class="p-3 text-center border">3</td>
+                            <td class="p-3 border">Tháo dỡ 4 bộ khuôn cửa gỗ và trát lại cạnh tường</td>
+                            <td class="p-3 text-xs text-gray-500 border">500.000/bộ</td>
+                            <td class="p-3 text-center border">Bộ</td>
+                            <td class="p-3 text-right font-medium border">2.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">4</td>
+                            <td class="p-3 border">Đục tường tạo ô cửa WC mới</td>
+                            <td class="p-3 text-xs text-gray-500 border">Bao gồm công đục, trát lại<br>và vận chuyển phế thải</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">1.800.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">5</td>
+                            <td class="p-3 border">Đục phá gạch ốp tường WC 1 (20,16 m²)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 2.000.000 <br>Vận chuyển phế thải: 1.000.000</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">3.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">6</td>
+                            <td class="p-3 border">Đục nền WC 1</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 1.500.000 <br>Vận chuyển phế thải: 1.000.000</td>
+                            <td class="p-3 text-center border">Phòng</td>
+                            <td class="p-3 text-right font-medium border">2.500.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">7</td>
+                            <td class="p-3 border">Đục phá gạch ốp tường WC 2 (18,48 m²)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 1.800.000 <br>Vận chuyển phế thải: 1.000.000</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">2.800.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">8</td>
+                            <td class="p-3 border">Đục nền WC 2</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 1.500.000 <br>Vận chuyển phế thải: 1.000.000</td>
+                            <td class="p-3 text-center border">Phòng</td>
+                            <td class="p-3 text-right font-medium border">2.500.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">9</td>
+                            <td class="p-3 border">Tháo dỡ bức tường khu vực TV</td>
+                            <td class="p-3 text-xs text-gray-500 border">Bao gồm công tháo dỡ<br>và vận chuyển phế thải</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">1.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">10</td>
+                            <td class="p-3 border">Tháo dỡ các thiết bị vệ sinh cũ (2 phòng)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Bao gồm công tháo dỡ<br>và vận chuyển phế thải</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">1.600.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">11</td>
+                            <td class="p-3 border">Vận chuyển vật tư: gạch, cát, xi măng, mạch ốp lát lên tầng 11</td>
+                            <td class="p-3 text-xs text-gray-500 border"></td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">3.000.000</td>
+                        </tr>
+                        
+                        <!-- SECTION B -->
+                        <tr class="bg-gray-100 font-semibold text-gray-700">
+                             <td class="p-2 border font-bold text-center">B</td>
+                            <td colspan="4" class="p-2 border font-bold">CÔNG TÁC XÂY DỰNG & HOÀN THIỆN PHẦN THÔ</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">12</td>
+                            <td class="p-3 border">Xây tường 110 mới (xây chuyển cửa phòng ngủ + bịt cửa phòng vệ sinh cũ = 8,2m2)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công: 500k/m2</td>
+                            <td class="p-3 text-center border">m²</td>
+                            <td class="p-3 text-right font-medium border">4.100.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">13</td>
+                            <td class="p-3 border">Trát lại tường 02 nhà vệ sinh</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công</td>
+                            <td class="p-3 text-center border">m²</td>
+                            <td class="p-3 text-right font-medium border">4.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">14</td>
+                            <td class="p-3 border">Trát lại tường khu vực TV</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">1.500.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">15</td>
+                            <td class="p-3 border">Thi công chống thấm sàn và chân tường (2 phòng)</td>
+                            <td class="p-3 text-xs text-gray-500 border">Nhân công</td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">3.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 border text-center"></td>
+                            <td colspan="4" class="p-3 text-xs text-gray-500 border italic">(Cả nhân công và vật tư chống thấm = 3tr/phòng)</td>
+                        </tr>
+
+                        <!-- SECTION C -->
+                        <tr class="bg-gray-100 font-semibold text-gray-700">
+                            <td class="p-2 border font-bold text-center">C</td>
+                            <td colspan="4" class="p-2 border font-bold">CÔNG TÁC HOÀN THIỆN (NHÂN CÔNG)</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">16</td>
+                            <td class="p-3 border">Nhân công ốp gạch tường 02 nhà vệ sinh (40 m²)</td>
+                            <td class="p-3 text-xs text-gray-500 border"></td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">8.000.000</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">17</td>
+                            <td class="p-3 border">Nhân công cán tôn + lát lại gạch nền 02 nhà vệ sinh</td>
+                            <td class="p-3 text-xs text-gray-500 border"></td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">3.000.000</td>
+                        </tr>
+
+                        <!-- SECTION D -->
+                        <tr class="bg-gray-100 font-semibold text-gray-700">
+                            <td class="p-2 border font-bold text-center">D</td>
+                            <td colspan="4" class="p-2 border font-bold">HẠNG MỤC ĐIỆN NƯỚC</td>
+                        </tr>
+                        <tr class="border-b">
+                            <td class="p-3 text-center border">18</td>
+                            <td class="p-3 border">Nhân công thi công hệ thống điện nước (2 WC, khu bếp, ban công)</td>
+                            <td class="p-3 text-xs text-gray-500 border"></td>
+                            <td class="p-3 text-center border">Gói</td>
+                            <td class="p-3 text-right font-medium border">14.000.000</td>
+                        </tr>
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-highlight">
+                            <td colspan="4" class="p-4 text-center font-bold text-gray-800 text-lg bg-yellow-300 border">TỔNG CỘNG CHI PHÍ (A+B+C+D)</td>
+                            <td class="p-4 text-right font-bold text-gray-900 text-xl bg-yellow-300 border">63.300.000</td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="p-2 text-right italic text-gray-600 border">Bằng chữ: Sáu mươi ba triệu ba trăm nghìn đồng chẵn./.</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <!-- NOTES -->
+            <div class="notes mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">Ghi Chú Quan Trọng</h3>
+                <ul class="list-none space-y-3 text-sm text-gray-600">
+                    <li class="flex items-start"><i class="fas fa-check-circle text-green-500 mt-1 mr-2"></i><span>Báo giá trên chỉ bao gồm nhân công và vận chuyển phế thải từ Tầng 11 xuống, đổ đi.</span></li>
+                    <li class="flex items-start"><i class="fas fa-info-circle text-blue-500 mt-1 mr-2"></i><span>Nếu có việc gì phát sinh, 2 bên cùng thỏa thuận đơn giá rồi mới thi công.</span></li>
+                    <li class="flex items-start"><i class="fas fa-exclamation-triangle text-yellow-500 mt-1 mr-2"></i><div>Vật tư hoàn thiện do Chủ nhà cung cấp (chưa bao gồm trong báo giá này):
+                        <ul class="list-disc list-inside ml-5 mt-2 space-y-1">
+                            <li>Toàn bộ gạch ốp tường và gạch lát nền.</li>
+                            <li>Thiết bị vệ sinh: Bệt (2), Chậu rửa (2), Sen tắm (2), Vách kính (2) và phụ kiện.</li>
+                            <li>Hệ thống cửa mới: Cửa phòng ngủ, Cửa kính trượt thông ban công.</li>
+                            <li>Vật tư hệ thống nước 2 nhà WC và khu bếp (dự tính 5.000.000 VNĐ theo ghi chú).</li>
+                            <li>Thiết bị điện: Dây điện, ổ cắm, công tắc, đèn chiếu sáng...</li>
+                            <li>Sơn bả, trần thạch cao và các vật tư hoàn thiện khác (nếu có).</li>
+                        </ul>
+                    </div></li>
+                </ul>
+            </div>
+             <!-- TERMS -->
+            <div class="notes mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-xl font-bold text-gray-800 mb-3">Điều Khoản Chung</h3>
+                <ul class="list-none space-y-3 text-sm text-gray-600">
+                    <li class="flex items-start"><i class="far fa-calendar-alt text-gray-500 mt-1 mr-2"></i><span>Đơn giá có hiệu lực trong vòng 15 ngày kể từ ngày báo giá.</span></li>
+                    <li class="flex items-start"><i class="far fa-credit-card text-gray-500 mt-1 mr-2"></i><span>Nếu bên thi công mua hộ vật tư, đề nghị chủ nhà thanh toán theo hóa đơn trong ngày.</span></li>
+                    <li class="flex items-start"><i class="fas fa-handshake text-gray-500 mt-1 mr-2"></i><span>Tiến độ thanh toán sẽ được thỏa thuận chi tiết trong hợp đồng thi công.</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT BUTTON -->
+    <div class="text-center my-8 no-print">
+        <button onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform transform hover:scale-105">
+            <i class="fas fa-print mr-2"></i> In hoặc Lưu PDF
+        </button>
+    </div>
+
+    <script>
+        // Data for the chart
+        const chartData = {
+            labels: [
+                'Phá dỡ & Vận chuyển (A)',
+                'Xây dựng & Thô (B)',
+                'Hoàn thiện - NC (C)',
+                'Điện nước - NC (D)'
+            ],
+            datasets: [{
+                label: 'Phân bổ chi phí',
+                data: [25700000, 12600000, 11000000, 14000000],
+                backgroundColor: [
+                    '#ef4444', // Red 500
+                    '#3b82f6', // Blue 500
+                    '#22c55e', // Green 500
+                    '#f97316'  // Orange 500
+                ],
+                hoverOffset: 4,
+                borderColor: '#ffffff',
+                borderWidth: 2,
+            }]
+        };
+
+        // Chart configuration
+        const config = {
+            type: 'doughnut',
+            data: chartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 12,
+                                family: "'Inter', sans-serif"
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                if (context.parsed !== null) {
+                                    label += new Intl.NumberFormat('vi-VN').format(context.parsed) + ' VNĐ';
+                                }
+                                return label;
+                            }
+                        }
+                    }
+                },
+                cutout: '60%'
+            }
+        };
+
+        // Render chart
+        const ctx = document.getElementById('costChart').getContext('2d');
+        new Chart(ctx, config);
+
+        // Populate summary details
+        const summaryContainer = document.getElementById('summary-details');
+        chartData.labels.forEach((label, index) => {
+            const value = chartData.datasets[0].data[index];
+            const color = chartData.datasets[0].backgroundColor[index];
+            const total = chartData.datasets[0].data.reduce((a, b) => a + b, 0);
+            const percentage = ((value / total) * 100).toFixed(1);
+
+            const detailEl = document.createElement('div');
+            detailEl.className = 'flex justify-between items-center p-3 rounded-lg bg-gray-50';
+            detailEl.innerHTML = `
+                <div class="flex items-center">
+                    <span class="h-3 w-3 rounded-full mr-3" style="background-color: ${color};"></span>
+                    <span class="font-semibold text-gray-700">${label}</span>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-gray-800">${new Intl.NumberFormat('vi-VN').format(value)}</p>
+                    <p class="text-xs text-gray-500">${percentage}%</p>
+                </div>
+            `;
+            summaryContainer.appendChild(detailEl);
+        });
+
+    </script>
+</body>
+</html>
